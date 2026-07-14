@@ -18,11 +18,13 @@ def create_app(env="development"):
     from .blueprints.users import users_bp
     from .blueprints.tasks import tasks_bp
     from .blueprints.admin import admin_bp
+    from .blueprints.docs import docs_bp
 
     app.register_blueprint(auth_bp, url_prefix="/auth")
     app.register_blueprint(users_bp, url_prefix="/users")
     app.register_blueprint(tasks_bp, url_prefix="/tasks")
     app.register_blueprint(admin_bp, url_prefix="/admin")
+    app.register_blueprint(docs_bp)  # /docs (Scalar UI) + /openapi.json
 
     @app.cli.command("db-init")
     def db_init():

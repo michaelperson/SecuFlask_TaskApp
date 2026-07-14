@@ -18,6 +18,21 @@ flask --app run run --debug
 
 L'API écoute par défaut sur `http://127.0.0.1:5000`.
 
+### Documentation interactive (Scalar)
+
+Une UI Scalar est servie sur **`/docs`** (spec OpenAPI sur `/openapi.json`) :
+pas besoin de Postman pour tester l'API.
+
+1. `POST /auth/login` avec un des comptes de démo → récupérer `access_token`.
+2. Sur `/docs`, cliquer le cadenas 🔒 d'un endpoint protégé, coller le token
+   (`Bearer <access_token>`, ou choisir juste "Bearer" selon l'UI).
+3. Le token est retenu (`persistAuth`) : pas besoin de le recoller à chaque
+   requête ni au rechargement de la page.
+
+Les endpoints encore non protégés (ex. `GET /tasks`, `/users/<id>`) sont
+signalés par ⚠️ dans la description — reflet fidèle du code actuel, pas
+un bug de la doc.
+
 Comptes de démo créés par `db-init` :
 
 | Email | Mot de passe | Rôle |
@@ -34,11 +49,13 @@ app/
   config.py          # configuration — à durcir (Exercice 6)
   extensions.py      # instances des extensions Flask
   models.py           # modèles SQLAlchemy (User, Project, Task)
+  openapi_spec.py    # spec OpenAPI 3.0 consommée par Scalar (/docs)
   blueprints/
     auth.py           # /auth/register, /auth/login — à sécuriser (Exercice 2)
     users.py           # /users/<id> — mass assignment à corriger (Exercice 4)
     tasks.py            # /tasks, /tasks/<id> — BOLA à corriger (Exercice 3)
     admin.py             # /admin/users — BFLA à corriger (Exercice 3)
+    docs.py               # /docs (Scalar UI) + /openapi.json
 tests/
   conftest.py           # fixtures pytest de base
 ```
