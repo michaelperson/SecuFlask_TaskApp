@@ -1,0 +1,12 @@
+# --- Exercice 9 (Bonus) : à compléter -------------------------------------
+# Objectif : services `api` + `db` (Postgres 16), mot de passe via
+# `secrets:`, healthcheck sur `pg_isready`. Voir le Module 9 du support de
+# cours pour le corrigé de référence.
+#
+# services:
+#   api:
+#     build: ..
+#     ...
+#   db:
+#     image: postgres:16-alpine
+#     ...

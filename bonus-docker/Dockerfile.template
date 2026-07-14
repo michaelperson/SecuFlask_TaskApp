@@ -1,0 +1,13 @@
+# --- Exercice 9 (Bonus) : à compléter -------------------------------------
+# Objectif : build multi-stage, image finale minimale, utilisateur non-root,
+# HEALTHCHECK sur /health/live. Voir le Module 9 du support de cours pour
+# le corrigé de référence.
+#
+# FROM python:3.12-slim AS builder
+# ...
+#
+# FROM python:3.12-slim
+# ...
+# USER taskflow
+# HEALTHCHECK CMD ...
+# CMD ["gunicorn", ...]
