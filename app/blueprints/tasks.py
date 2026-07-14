@@ -6,10 +6,11 @@ from flask_jwt_extended import (
     get_jwt,
     get_jwt_identity, jwt_required )
 tasks_bp = Blueprint("tasks", __name__)
-from ..security import owner_required
+from ..security import owner_required,timeControl_deco
 
 
 @tasks_bp.get("")
+@timeControl_deco()
 def list_tasks():
     return jsonify([t.to_dict() for t in Task.query.all()]), 200
 

@@ -2,11 +2,13 @@ import click
 from flask import Flask
 from .config import get_config
 from .extensions import db, cors, jwt
-
+from datetime import datetime
 
 def create_app(env="development"):
     app = Flask(__name__)
     app.config.from_object(get_config(env))
+
+
 
     #JWT
     jwt.init_app(app)
