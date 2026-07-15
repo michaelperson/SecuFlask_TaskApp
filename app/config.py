@@ -1,21 +1,40 @@
 import os
 
-# --- Version de départ (volontairement fragile) --------------------------
-# À corriger à l'Exercice 6 : ces valeurs par défaut ne doivent jamais
-# survivre en production (secret prévisible, debug actif par défaut).
 
-
-class Config:
-    SECRET_KEY = os.environ.get("SECRET_KEY", "dev-secret-not-safe")
-    SQLALCHEMY_DATABASE_URI = os.environ.get("DATABASE_URL", "sqlite:///taskflow.db")
+class BaseConfig:
     SQLALCHEMY_TRACK_MODIFICATIONS = False
-    DEBUG = True
-    # Une liste explicite remplace le joker "*".
-    ALLOWED_ORIGINS = os.environ.get(
-        "ALLOWED_ORIGINS",
-        "http://localhost:3000",
-    ).split(",")
-    JWT_SECRET_KEY= os.environ.get("JWT_SECRET_KEY")
+    DEBUG = False
 
-def get_config(env: str = "development"):
-    return Config
+    def __init__(self, env="development"):
+        # Les trois valeurs obligatoires provoquent une erreur claire si elles manquent.
+        self.SECRET_KEY = os.environ["SECRET_KEY"]
+        self.JWT_SECRET_KEY = os.environ["JWT_SECRET_KEY"]
+        self.SQLALCHEMY_DATABASE_URI = os.environ["DATABASE_URL"]
+
+        origins = os.environ.get("ALLOWED_ORIGINS", "")
+        self.ALLOWED_ORIGINS = [
+            origin.strip()
+            for origin in origins.split(",")
+            if origin.strip()
+        ]
+        self.LOG_LEVEL = os.environ.get("LOG_LEVEL", "INFO")
+        self.DEBUG = env == "development"
+
+
+class TestingConfig:
+    """Valeurs locales réservées aux tests automatisés."""
+
+    TESTING = True
+    DEBUG = False
+    SECRET_KEY = "test-secret-key-with-32-characters"
+    JWT_SECRET_KEY = "test-jwt-secret-with-32-characters"
+    SQLALCHEMY_DATABASE_URI = "sqlite:///:memory:"
+    SQLALCHEMY_TRACK_MODIFICATIONS = False
+    ALLOWED_ORIGINS = ["http://localhost:3000"]
+    LOG_LEVEL = "WARNING"
+
+
+def get_config(env="development"):
+    if env == "testing":
+        return TestingConfig()
+    return BaseConfig(env)
