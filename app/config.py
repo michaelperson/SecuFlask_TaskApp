@@ -10,7 +10,11 @@ class Config:
     SQLALCHEMY_DATABASE_URI = os.environ.get("DATABASE_URL", "sqlite:///taskflow.db")
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     DEBUG = True
-    ALLOWED_ORIGINS = "*"  # à restreindre à l'Exercice 5
+    # Une liste explicite remplace le joker "*".
+    ALLOWED_ORIGINS = os.environ.get(
+        "ALLOWED_ORIGINS",
+        "http://localhost:3000",
+    ).split(",")
     JWT_SECRET_KEY= os.environ.get("JWT_SECRET_KEY")
 
 def get_config(env: str = "development"):

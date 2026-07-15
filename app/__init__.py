@@ -1,7 +1,8 @@
 import click
-from flask import Flask
+from flask import Flask, jsonify
+from werkzeug.exceptions import HTTPException
 from .config import get_config
-from .extensions import db, cors, jwt, limiter
+from .extensions import db, cors, jwt, limiter, talisman
 from datetime import datetime
 
 def create_app(env="development"):
@@ -13,6 +14,19 @@ def create_app(env="development"):
     #JWT
     jwt.init_app(app)
     limiter.init_app(app)
+
+    # HTTPS est forcé en production. Les deux sources suivantes gardent
+    # la documentation Scalar utilisable avec sa librairie JavaScript.
+    talisman.init_app(
+        app,
+        force_https=env == "production",
+        strict_transport_security=True,
+        content_security_policy={
+            "default-src": "'self'",
+            "script-src": ["'self'", "https://cdn.jsdelivr.net"],
+            "style-src": ["'self'", "'unsafe-inline'"],
+        },
+    )
 
     db.init_app(app)
     cors.init_app(app, resources={r"/*": {"origins": app.config["ALLOWED_ORIGINS"]}})
@@ -28,6 +42,16 @@ def create_app(env="development"):
     app.register_blueprint(tasks_bp, url_prefix="/tasks")
     app.register_blueprint(admin_bp, url_prefix="/admin")
     app.register_blueprint(docs_bp)  # /docs (Scalar UI) + /openapi.json
+
+    @app.errorhandler(Exception)
+    def handle_exception(error):
+        # Une erreur HTTP volontaire conserve son code, par exemple 403 ou 404.
+        if isinstance(error, HTTPException):
+            return jsonify(error=error.description), error.code
+
+        # Le détail reste dans les logs et n'est pas envoyé au client.
+        app.logger.exception("Unhandled error")
+        return jsonify(error="Une erreur interne est survenue"), 500
 
     @app.cli.command("db-init")
     def db_init():
