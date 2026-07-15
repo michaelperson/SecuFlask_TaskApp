@@ -1,4 +1,5 @@
 from flask import Blueprint, request, jsonify
+from marshmallow import ValidationError
 from ..extensions import db
 from ..models import Task
 from flask_jwt_extended import (
@@ -6,25 +7,37 @@ from flask_jwt_extended import (
     get_jwt,
     get_jwt_identity, jwt_required )
 tasks_bp = Blueprint("tasks", __name__)
+from ..schemas import TaskCreateSchema, TaskOutSchema, TaskUpdateSchema
 from ..security import owner_required,timeControl_deco
+
+task_create_schema = TaskCreateSchema()
+task_update_schema = TaskUpdateSchema()
+task_out_schema = TaskOutSchema()
 
 
 @tasks_bp.get("")
 @timeControl_deco()
 def list_tasks():
-    return jsonify([t.to_dict() for t in Task.query.all()]), 200
+    return jsonify(task_out_schema.dump(Task.query.all(), many=True)), 200
 
 
 @tasks_bp.post("")
+@jwt_required()
 def create_task():
-    data = request.get_json(silent=True) or {}
-    # ⚠ construction directe depuis le JSON client, aucune validation,
-    # `owner_id` fourni par le client lui-même. À corriger à l'Exercice 4.
-    task = Task(title=data.get("title"), description=data.get("description"),
-                owner_id=data.get("owner_id"), project_id=data.get("project_id"))
+    try:
+        data = task_create_schema.load(request.get_json(silent=True) or {})
+    except ValidationError as error:
+        return jsonify(errors=error.messages), 400
+
+    # Le propriétaire est lu dans le JWT, jamais dans le JSON.
+    task = Task(
+        title=data["title"],
+        description=data.get("description"),
+        owner_id=int(get_jwt_identity()),
+    )
     db.session.add(task)
     db.session.commit()
-    return jsonify(task.to_dict()), 201
+    return jsonify(task_out_schema.dump(task)), 201
 
 def _load_task(task_id):
     return Task.query.get_or_404(task_id)
@@ -33,7 +46,7 @@ def _load_task(task_id):
 @jwt_required() 
 @owner_required(_load_task)
 def get_task(task, task_id): 
-    return jsonify(task.to_dict()), 200
+    return jsonify(task_out_schema.dump(task)), 200
 
 
 @tasks_bp.put("/<int:task_id>")
@@ -41,12 +54,18 @@ def get_task(task, task_id):
 @owner_required(_load_task)
 def update_task(task, task_id):
     # owner_required injecte ici la tâche déjà chargée et vérifiée.
-    data = request.get_json(silent=True) or {}
-    for key in ("title", "description", "status"):
-        if key in data:
-            setattr(task, key, data[key])
+    try:
+        data = task_update_schema.load(
+            request.get_json(silent=True) or {},
+            partial=True,
+        )
+    except ValidationError as error:
+        return jsonify(errors=error.messages), 400
+
+    for key, value in data.items():
+        setattr(task, key, value)
     db.session.commit()
-    return jsonify(task.to_dict()), 200
+    return jsonify(task_out_schema.dump(task)), 200
 
 
 @tasks_bp.delete("/<int:task_id>")

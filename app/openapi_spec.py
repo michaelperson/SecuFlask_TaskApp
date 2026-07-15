@@ -42,10 +42,6 @@ OPENAPI_SPEC = {
                     "id": {"type": "integer", "example": 1},
                     "email": {"type": "string", "format": "email", "example": "alice@example.com"},
                     "role": {"type": "string", "enum": ["user", "admin"], "example": "user"},
-                    "password_hash": {
-                        "type": "string",
-                        "description": "⚠️ Ne devrait pas être exposé par l'API (Exercice 4).",
-                    },
                 },
             },
             "Task": {
@@ -64,12 +60,7 @@ OPENAPI_SPEC = {
                 "required": ["email", "password"],
                 "properties": {
                     "email": {"type": "string", "format": "email"},
-                    "password": {"type": "string", "format": "password"},
-                    "role": {
-                        "type": "string",
-                        "enum": ["user", "admin"],
-                        "description": "⚠️ Accepté tel quel depuis le client (pas de contrôle serveur).",
-                    },
+                    "password": {"type": "string", "format": "password", "minLength": 8},
                 },
             },
             "LoginRequest": {
@@ -95,14 +86,10 @@ OPENAPI_SPEC = {
             },
             "TaskCreateRequest": {
                 "type": "object",
+                "required": ["title"],
                 "properties": {
                     "title": {"type": "string"},
                     "description": {"type": "string", "nullable": True},
-                    "owner_id": {
-                        "type": "integer",
-                        "description": "⚠️ Fourni par le client, aucune vérification (Exercice 4).",
-                    },
-                    "project_id": {"type": "integer", "nullable": True},
                 },
             },
             "TaskUpdateRequest": {
@@ -115,8 +102,11 @@ OPENAPI_SPEC = {
             },
             "UserUpdateRequest": {
                 "type": "object",
-                "description": "⚠️ Mass assignment : tout champ correspondant à un attribut du modèle est appliqué tel quel, y compris `role` (Exercice 4).",
-                "additionalProperties": True,
+                "description": "Seul l'email peut être modifié.",
+                "additionalProperties": False,
+                "properties": {
+                    "email": {"type": "string", "format": "email"},
+                },
                 "example": {"email": "alice2@example.com"},
             },
             "Error": {
@@ -198,7 +188,7 @@ OPENAPI_SPEC = {
             "put": {
                 "tags": ["Users"],
                 "summary": "Mettre à jour un utilisateur",
-                "description": "⚠️ Non protégé + mass assignment : n'importe quel champ (y compris `role`) est appliqué tel quel (Exercice 4).",
+                "description": "La validation refuse les champs qui ne sont pas déclarés dans le schéma.",
                 "parameters": [{"name": "user_id", "in": "path", "required": True, "schema": {"type": "integer"}}],
                 "requestBody": {
                     "required": True,
@@ -228,7 +218,8 @@ OPENAPI_SPEC = {
             "post": {
                 "tags": ["Tasks"],
                 "summary": "Créer une tâche",
-                "description": "⚠️ Non protégé, `owner_id` fourni par le client (Exercice 4).",
+                "description": "Le propriétaire est lu dans le JWT et ne peut pas être choisi dans le JSON.",
+                "security": [{"bearerAuth": []}],
                 "requestBody": {
                     "required": True,
                     "content": {"application/json": {"schema": {"$ref": "#/components/schemas/TaskCreateRequest"}}},

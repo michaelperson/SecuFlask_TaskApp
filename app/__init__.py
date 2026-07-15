@@ -1,7 +1,7 @@
 import click
 from flask import Flask
 from .config import get_config
-from .extensions import db, cors, jwt
+from .extensions import db, cors, jwt, limiter
 from datetime import datetime
 
 def create_app(env="development"):
@@ -12,6 +12,7 @@ def create_app(env="development"):
 
     #JWT
     jwt.init_app(app)
+    limiter.init_app(app)
 
     db.init_app(app)
     cors.init_app(app, resources={r"/*": {"origins": app.config["ALLOWED_ORIGINS"]}})

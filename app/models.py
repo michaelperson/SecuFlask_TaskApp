@@ -13,9 +13,8 @@ class User(db.Model):
         self.password_hash = generate_password_hash(raw_password)
 
     def to_dict(self):
-        # ⚠ à corriger : ne devrait pas exposer password_hash (Exercice 4)
-        return {"id": self.id, "email": self.email, "role": self.role,
-                "password_hash": self.password_hash}
+        # Le hash du mot de passe ne doit jamais sortir de l'API.
+        return {"id": self.id, "email": self.email, "role": self.role}
 
 
 class Project(db.Model):
