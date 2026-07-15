@@ -27,7 +27,6 @@ def create_task():
     return jsonify(task.to_dict()), 201
 
 def _load_task(task_id):
-    print ("Je suis passé par ici grâce au décorateur")
     return Task.query.get_or_404(task_id)
 
 @tasks_bp.get("/<int:task_id>")
@@ -40,9 +39,8 @@ def get_task(task, task_id):
 @tasks_bp.put("/<int:task_id>")
 @jwt_required() 
 @owner_required(_load_task)
-def update_task(task_id):
-    task = Task.query.get_or_404(task_id)  # ⚠ même problème que ci-dessus
- 
+def update_task(task, task_id):
+    # owner_required injecte ici la tâche déjà chargée et vérifiée.
     data = request.get_json(silent=True) or {}
     for key in ("title", "description", "status"):
         if key in data:
@@ -54,8 +52,8 @@ def update_task(task_id):
 @tasks_bp.delete("/<int:task_id>")
 @jwt_required() 
 @owner_required(_load_task)
-def delete_task(task_id):
-    task = Task.query.get_or_404(task_id)  # ⚠ idem
+def delete_task(task, task_id):
+    # La tâche ne doit pas être recherchée une deuxième fois.
     db.session.delete(task)
     db.session.commit()
     return "", 204

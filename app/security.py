@@ -12,14 +12,12 @@ def owner_required (localRessource): #dans mon cas, la ressource = task
     def decorator(fn):
         @wraps(fn)
         def wrapper(*args, **kwargs):
-            #Est-ce que j'ai un jwt sinon tu dégage!
+            # La route doit d'abord recevoir un JWT valide.
             verify_jwt_in_request()
-            #exécuter la fonction de récup de la ressource 
+            # On charge la tâche une seule fois avant de vérifier son propriétaire.
             ressource= localRessource(**kwargs)
             identity = get_jwt_identity()  
             claims = get_jwt()
-            print(ressource.owner_id)
-            print(str(identity))
             is_owner = str(ressource.owner_id)== str(identity)
             is_admin = claims.get("role")== "admin"
             if not (is_owner or is_admin):
@@ -34,9 +32,8 @@ def roles_required (*roles):
         @wraps(fn)
         def wrapper(*args, **kwargs):
             verify_jwt_in_request()
-            #récupérer les claims (jetons)
+            # Le rôle a été ajouté au JWT pendant la connexion.
             claims = get_jwt()
-            print(claims)
             if claims.get("role") not in roles:
                 abort(403,description="Tu as pas le rôle adéquat!")
             return fn(*args, **kwargs)  
